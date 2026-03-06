@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>VIBING</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d1f;
+      color: #fffffe;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── Screens ─────────────────────────────────── */
+    #ui {
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+    }
+
+    .title {
+      font-size: clamp(2.4rem, 8vw, 3.2rem);
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #ff6b6b 0%, #ffd93d 35%, #6bcb77 65%, #4d96ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #6b6b8a;
+      font-size: 0.85rem;
+      margin-bottom: 28px;
+      letter-spacing: 0.5px;
+    }
+
+    .card {
+      background: #16162a;
+      border: 1px solid #252545;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #5a5a7a;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: #0d0d1f;
+      border: 2px solid #252545;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fffffe;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus { border-color: #4d96ff; }
+    input[type="text"]::placeholder { color: #35355a; }
+
+    .join-row { display: flex; gap: 8px; align-items: stretch; }
+    .join-row input { flex: 1; margin-bottom: 0; text-transform: uppercase; letter-spacing: 4px; font-weight: 800; font-size: 1.05rem; }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.1s;
+      letter-spacing: 0.3px;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+    .btn-blue   { background: #4d96ff; color: #fff; }
+    .btn-green  { background: #6bcb77; color: #0d1f0f; }
+    .btn-small  { width: auto; padding: 12px 18px; flex-shrink: 0; }
+
+    .error { color: #ff6b6b; font-size: 0.8rem; margin-top: 8px; min-height: 18px; }
+
+    /* ── Lobby ───────────────────────────────────── */
+    #lobby-screen { display: none; }
+
+    .code-box {
+      text-align: center;
+      background: #0d0d1f;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .code-box .label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 2px; color: #5a5a7a; margin-bottom: 4px; }
+    .code-box .code  { font-size: 2.6rem; font-weight: 900; letter-spacing: 10px; color: #ffd93d; cursor: pointer; user-select: all; line-height: 1; }
+    .code-box .hint  { font-size: 0.65rem; color: #35355a; margin-top: 4px; }
+
+    .player-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .player-item {
+      display: flex; align-items: center; gap: 10px;
+      background: #0d0d1f; border-radius: 8px; padding: 10px 12px;
+    }
+    .player-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    .player-name { font-weight: 600; flex: 1; font-size: 0.95rem; }
+    .badge {
+      font-size: 0.6rem; font-weight: 800; padding: 3px 7px; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .badge-host { background: #ffd93d; color: #1a1200; }
+    .badge-you  { background: #4d96ff; color: #fff; }
+
+    .waiting-msg { text-align: center; color: #5a5a7a; font-size: 0.85rem; }
+
+    /* ── Game canvas ─────────────────────────────── */
+    #game-wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0d0d1f;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* ── HUD ─────────────────────────────────────── */
+    #hud {
+      display: none;
+      position: fixed;
+      top: env(safe-area-inset-top, 10px);
+      right: 12px;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(6px);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 0.7rem;
+      color: #6b6b8a;
+    }
+    #hud span { color: #ffd93d; font-weight: 800; letter-spacing: 2px; }
+
+    /* ── Touch controls ──────────────────────────── */
+    #controls {
+      display: none;
+      position: fixed;
+      bottom: env(safe-area-inset-bottom, 0);
+      left: 0; right: 0;
+      height: 150px;
+      pointer-events: none;
+    }
+
+    .ctrl {
+      position: absolute;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      border: 2.5px solid rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      pointer-events: all;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      color: rgba(255,255,255,0.55);
+      transition: background 0.08s, border-color 0.08s;
+    }
+    .ctrl.pressed, .ctrl:active {
+      background: rgba(255,255,255,0.22);
+      border-color: rgba(255,255,255,0.45);
+      color: #fff;
+    }
+
+    #btn-left  { bottom: 18px; left: 20px; }
+    #btn-right { bottom: 18px; left: 106px; }
+    #btn-jump  {
+      bottom: 18px; right: 20px;
+      background: rgba(77,150,255,0.15);
+      border-color: rgba(77,150,255,0.4);
+      color: rgba(77,150,255,0.8);
+    }
+    #btn-jump.pressed, #btn-jump:active {
+      background: rgba(77,150,255,0.35);
+      border-color: #4d96ff;
+      color: #4d96ff;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ UI SCREENS ══════════ -->
+<div id="ui">
+
+  <!-- Welcome -->
+  <div id="welcome-screen">
+    <div class="title">VIBING</div>
+    <div class="subtitle">multiplayer platformer · up to 6 players</div>
+
+    <div class="card">
+      <div class="card-label">Your Name</div>
+      <input type="text" id="name-input" placeholder="enter your name..." maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+
+    <div class="card">
+      <button class="btn btn-blue" id="create-btn">Create Room</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Join a Room</div>
+      <div class="join-row">
+        <input type="text" id="code-input" placeholder="XXXX" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button class="btn btn-green btn-small" id="join-btn">Join</button>
+      </div>
+      <div class="error" id="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- Lobby -->
+  <div id="lobby-screen">
+    <div class="title" style="font-size:2rem; margin-bottom:4px">VIBING</div>
+
+    <div class="card">
+      <div class="code-box">
+        <div class="label">Room Code</div>
+        <div class="code" id="room-code-text">----</div>
+        <div class="hint">tap to copy · share with friends</div>
+      </div>
+      <div class="player-list" id="player-list"></div>
+      <button class="btn btn-green" id="start-btn" style="display:none">Start Game</button>
+      <div class="waiting-msg" id="waiting-msg" style="display:none">Waiting for host to start...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════ GAME ══════════ -->
+<div id="game-wrap">
+  <canvas id="game-canvas"></canvas>
+</div>
+
+<div id="hud">Room <span id="hud-code"></span></div>
+
+<!-- ══════════ MOBILE CONTROLS ══════════ -->
+<div id="controls">
+  <div class="ctrl" id="btn-left">◀</div>
+  <div class="ctrl" id="btn-right">▶</div>
+  <div class="ctrl" id="btn-jump">▲</div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
